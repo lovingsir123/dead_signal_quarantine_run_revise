@@ -303,8 +303,8 @@ namespace DeadSignal.EditorTools
                 {
                     new ZoneDef("ZoneTriageIntake", 5.0f, 8.0f, 6.0f, 4.0f, "TRIAGE INTAKE", "Keep moving. Keep quiet."),
                     new ZoneDef("ZoneWardHall", 21.0f, 16.5f, 10.0f, 2.6f, "TRIAGE WARD", "Short corridors. Short sightlines."),
-                    new ZoneDef("ZoneSecurity", 5.5f, 21.0f, 8.0f, 2.2f, "SECURITY OFFICE", "Keycard logged. The relay needs it."),
-                    new ZoneDef("ZoneControl", 36.0f, 21.0f, 8.0f, 2.2f, "CONTROL ROOM", "Bring the uplink back online."),
+                    new ZoneDef("ZoneSecurity", 4.5f, 26.3f, 5.0f, 2.4f, "SECURITY OFFICE", "Keycard logged. The relay needs it."),
+                    new ZoneDef("ZoneControl", 36.0f, 26.3f, 8.0f, 2.4f, "CONTROL ROOM", "Bring the uplink back online."),
                     new ZoneDef("ZoneExtractionHall", 35.5f, 12.0f, 8.0f, 3.0f, "EXTRACTION HALL", "Gate 07. No signal, no way out.")
                 },
                 lights = new[]
@@ -436,8 +436,8 @@ namespace DeadSignal.EditorTools
                 {
                     new ZoneDef("ZoneMarketEntry", 4.5f, 12.5f, 5.0f, 4.0f, "ABANDONED STREET", "Keep moving. Stay quiet."),
                     new ZoneDef("ZoneMarketAisle", 21.5f, 17.0f, 12.0f, 3.0f, "DEAD MARKET", "Cover is everywhere. So are the infected."),
-                    new ZoneDef("ZoneSecurity", 6.0f, 23.0f, 8.0f, 2.0f, "SECURITY OFFICE", "Keycard logged. The relay needs it."),
-                    new ZoneDef("ZoneControl", 36.0f, 23.0f, 10.0f, 2.0f, "CONTROL ROOM", "Bring the uplink back online."),
+                    new ZoneDef("ZoneSecurity", 6.0f, 26.5f, 8.0f, 2.4f, "SECURITY OFFICE", "Keycard logged. The relay needs it."),
+                    new ZoneDef("ZoneControl", 36.0f, 26.5f, 8.0f, 2.4f, "CONTROL ROOM", "Bring the uplink back online."),
                     new ZoneDef("ZoneExtractionHall", 35.5f, 12.0f, 8.0f, 3.0f, "EXTRACTION HALL", "Gate 07. No signal, no way out."),
                     new ZoneDef("ZoneWestAisle", 4.5f, 18.5f, 5.0f, 3.0f, "WEST AISLE", "Long sightlines. Watch the stalls.")
                 },
@@ -571,8 +571,8 @@ namespace DeadSignal.EditorTools
                 {
                     new ZoneDef("ZoneHubEntry", 9.0f, 7.5f, 7.0f, 4.0f, "TRANSIT HUB", "Keep moving. Stay quiet."),
                     new ZoneDef("ZoneWestArcade", 7.0f, 16.5f, 6.0f, 3.0f, "WEST ARCADE", "Long lanes. Watch the corners."),
-                    new ZoneDef("ZoneSecurity", 6.0f, 23.2f, 8.0f, 1.8f, "SECURITY OFFICE", "Keycard logged. The relay needs it."),
-                    new ZoneDef("ZoneControl", 36.0f, 23.2f, 10.0f, 1.8f, "CONTROL ROOM", "Bring the uplink back online."),
+                    new ZoneDef("ZoneSecurity", 5.5f, 26.5f, 7.0f, 2.4f, "SECURITY OFFICE", "Keycard logged. The relay needs it."),
+                    new ZoneDef("ZoneControl", 36.0f, 26.5f, 8.0f, 2.4f, "CONTROL ROOM", "Bring the uplink back online."),
                     new ZoneDef("ZoneCentralConcourse", 21.5f, 12.0f, 8.0f, 3.0f, "CENTRAL CONCOURSE", "The loop is the only way round."),
                     new ZoneDef("ZoneExtractionHall", 35.5f, 13.0f, 8.0f, 3.0f, "EXTRACTION HALL", "Gate 07. No signal, no way out.")
                 },
@@ -705,8 +705,8 @@ namespace DeadSignal.EditorTools
                 {
                     new ZoneDef("ZoneArchiveEntry", 5.0f, 9.0f, 6.0f, 3.0f, "BLACK ARCHIVE", "Keep moving. Stay quiet."),
                     new ZoneDef("ZoneStackHall", 21.5f, 13.2f, 10.0f, 3.0f, "ARCHIVE STACKS", "Red light. Long aisles. No shortcuts."),
-                    new ZoneDef("ZoneSecurity", 6.0f, 23.2f, 8.0f, 1.8f, "SECURITY OFFICE", "Keycard logged. The relay needs it."),
-                    new ZoneDef("ZoneControl", 36.0f, 23.2f, 10.0f, 1.8f, "CONTROL ROOM", "Bring the uplink back online."),
+                    new ZoneDef("ZoneSecurity", 5.5f, 26.5f, 7.0f, 2.4f, "SECURITY OFFICE", "Keycard logged. The relay needs it."),
+                    new ZoneDef("ZoneControl", 36.0f, 26.5f, 8.0f, 2.4f, "CONTROL ROOM", "Bring the uplink back online."),
                     new ZoneDef("ZoneExtractionHall", 35.0f, 13.0f, 8.0f, 3.0f, "EXTRACTION HALL", "Gate 07. No signal, no way out.")
                 },
                 lights = new[]
