@@ -32,6 +32,7 @@ namespace DeadSignal
         [Header("Run settings")]
         public string mainMenuScene = "MainMenu";
         public string gameplayScene = "QuarantineLevel";
+        public string introMessage = "MAINTENANCE ENTRANCE  //  FIND A WAY OUT";
         public bool lockCursorDuringPlay = true;
 
         public RunState State { get; private set; } = RunState.Playing;
@@ -70,7 +71,7 @@ namespace DeadSignal
 
             if (hud != null && State == RunState.Playing)
             {
-                hud.ShowMessage("MAINTENANCE ENTRANCE  //  FIND A WAY OUT", new Color(0.82f, 0.9f, 0.72f), 4f);
+                hud.ShowMessage(introMessage, new Color(0.82f, 0.9f, 0.72f), 4f);
             }
         }
 

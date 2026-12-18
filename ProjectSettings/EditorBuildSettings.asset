@@ -11,5 +11,17 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/QuarantineLevel.unity
     guid: 5be3c150285da0142968aef229c994ae
+  - enabled: 1
+    path: Assets/_Project/Scenes/Level2_TriageWard.unity
+    guid: eba9ce782f3f8954cb4a9bae08ed3f87
+  - enabled: 1
+    path: Assets/_Project/Scenes/Level3_DeadMarket.unity
+    guid: fb078bf3ccad8fe4fb67d052444fca81
+  - enabled: 1
+    path: Assets/_Project/Scenes/Level4_TransitHub.unity
+    guid: 67db10b773aac744e9f5a4b3ed60eae7
+  - enabled: 1
+    path: Assets/_Project/Scenes/Level5_BlackArchive.unity
+    guid: 97cc9454b45265d4ca56c14b34b536df
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

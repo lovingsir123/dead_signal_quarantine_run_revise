@@ -102,13 +102,17 @@ namespace DeadSignal.EditorTools
                 CreateSharedMaterial();
                 CreatePrefabs();
                 BuildMainMenuScene();
-                BuildGameplayScene();
+                _navValidationPassed = true;
+                foreach (LevelDefinition level in LevelCatalog.All)
+                {
+                    BuildGameplayScene(level);
+                }
                 ConfigureBuildSettings();
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
 
                 bool navOk = ValidateLevelConnectivity();
-                Debug.Log($"[GameBuilder] Scene build complete. Navigation validation: {(navOk ? "PASS" : "FAIL")}");
+                Debug.Log($"[GameBuilder] Scene build complete. Navigation validation: {(navOk ? "PASS" : "FAIL")} ({LevelCatalog.Count} levels)");
 
                 if (Application.isBatchMode)
                 {

@@ -58,9 +58,9 @@ Source: https://opengameart.org/content/ambient-horror
 
 ## Engine and packages
 
-- Unity 6.6 (6000.6.6f1), Unity Technologies
-- Universal Render Pipeline 2D (URP) 17.6.0
-- Input System 1.20.0
+- Unity 6.7 (6000.7.1f1), Unity Technologies
+- Universal Render Pipeline 2D (URP) 17.7.0
+- Input System 6.7.0
 - Unity UI (uGUI)
 
 No paid assets, marketplace content, or copied tutorial code are included.

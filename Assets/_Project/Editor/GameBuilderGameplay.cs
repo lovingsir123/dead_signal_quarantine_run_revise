@@ -14,62 +14,30 @@ namespace DeadSignal.EditorTools
 {
     public static partial class GameBuilder
     {
-        private static readonly Vector2 SpawnPosition = new Vector2(3.5f, 4.5f);
-        private static readonly Vector2 KeycardPosition = new Vector2(6.5f, 29.5f);
-        private static readonly Vector2 RelayPosition = new Vector2(36.5f, 28.5f);
-        private static readonly Vector2 GatePosition = new Vector2(37.5f, 5.0f);
-        private static readonly Vector2 GateApproach = new Vector2(36.1f, 5.0f);
-
-        private static readonly Vector2[] ZombieSpawns =
-        {
-            new Vector2(11.5f, 6.5f),
-            new Vector2(7.0f, 16.5f),
-            new Vector2(20.5f, 17.0f),
-            new Vector2(24.0f, 11.5f),
-            new Vector2(16.5f, 27.5f),
-            new Vector2(39.0f, 16.0f),
-            new Vector2(10.0f, 27.5f),
-            new Vector2(33.0f, 6.5f)
-        };
-
-        private static readonly string[] ZombieIds =
-        {
-            "Z-01", "Z-02", "Z-03", "Z-04", "Z-05", "Z-06", "Z-07", "Z-08"
-        };
-
-        private static readonly float[] ZombieHearing =
-        {
-            9.5f, 9f, 10f, 9.5f, 10.5f, 9f, 11f, 9f
-        };
-
-        // Cells that render as destructible-looking cover crates instead of wall panels.
-        private static readonly Vector2Int[] CrateCells =
-        {
-            new Vector2Int(16, 12),
-            new Vector2Int(27, 12),
-            new Vector2Int(15, 21),
-            new Vector2Int(28, 21),
-            new Vector2Int(18, 28),
-            new Vector2Int(24, 30),
-            new Vector2Int(16, 6),
-            new Vector2Int(27, 7),
-            new Vector2Int(33, 12),
-            new Vector2Int(33, 21),
-            new Vector2Int(8, 19),
-            new Vector2Int(8, 20)
-        };
-
         private static bool _navValidationPassed;
 
-        private static void BuildGameplayScene()
+        private static string ScenePathFor(LevelDefinition level)
+        {
+            return Root + "/Scenes/" + level.sceneName + ".unity";
+        }
+
+        private static string[] BuildScenePaths()
+        {
+            var paths = new List<string> { SceneMenu };
+            foreach (LevelDefinition level in LevelCatalog.All)
+            {
+                paths.Add(ScenePathFor(level));
+            }
+            return paths.ToArray();
+        }
+
+        private static void BuildGameplayScene(LevelDefinition level)
         {
             _zoneTriggers.Clear();
-            _navValidationPassed = false;
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            char[,] map = BuildLevelMap();
-            string[] rows = RowsFromMap(map);
+            string[] rows = level.mapRows;
 
             GameObject levelRoot = new GameObject("Level");
             GameObject gridObject = CreateChild("LevelGrid", levelRoot.transform);
@@ -80,23 +48,23 @@ namespace DeadSignal.EditorTools
             levelGrid.origin = Vector2.zero;
             levelGrid.rows = rows;
 
-            BuildFloor(levelRoot.transform);
-            BuildWalls(levelRoot.transform, map);
-            GameObject propsRoot = BuildProps(levelRoot.transform);
+            BuildFloor(levelRoot.transform, level.floors);
+            BuildWalls(levelRoot.transform, rows);
+            GameObject propsRoot = BuildProps(levelRoot.transform, level);
 
             PropScatter scatter = propsRoot.AddComponent<PropScatter>();
             scatter.grid = levelGrid;
-            Vector2[] avoid = new Vector2[ZombieSpawns.Length + 5];
-            avoid[0] = SpawnPosition;
-            avoid[1] = KeycardPosition;
-            avoid[2] = RelayPosition;
-            avoid[3] = GateApproach;
-            avoid[4] = GatePosition;
-            ZombieSpawns.CopyTo(avoid, 5);
+            Vector2[] avoid = new Vector2[level.zombieSpawns.Length + 5];
+            avoid[0] = level.spawnPosition;
+            avoid[1] = level.keycardPosition;
+            avoid[2] = level.relayPosition;
+            avoid[3] = level.gateApproach;
+            avoid[4] = level.gatePosition;
+            level.zombieSpawns.CopyTo(avoid, 5);
             scatter.avoidPoints = avoid;
 
-            BuildRoomLabels(levelRoot.transform);
-            BuildLighting(levelRoot.transform);
+            BuildRoomLabels(levelRoot.transform, level.labels);
+            BuildLighting(levelRoot.transform, level.globalLight, level.globalIntensity, level.lights);
 
             AudioManager audio = CreateAudioManager();
 
@@ -110,7 +78,7 @@ namespace DeadSignal.EditorTools
 
             GameObject player = (GameObject)PrefabUtility.InstantiatePrefab(_playerPrefab);
             player.name = "Player";
-            player.transform.position = new Vector3(SpawnPosition.x, SpawnPosition.y, 0f);
+            player.transform.position = new Vector3(level.spawnPosition.x, level.spawnPosition.y, 0f);
 
             PlayerController2D controller = player.GetComponent<PlayerController2D>();
             PlayerHealth health = player.GetComponent<PlayerHealth>();
@@ -118,10 +86,11 @@ namespace DeadSignal.EditorTools
             controller.audioManager = audio;
             health.audioManager = audio;
 
-            Camera camera = CreateCamera(new Vector3(SpawnPosition.x, SpawnPosition.y, -10f), 7.3f,
-                new Color(0.006f, 0.010f, 0.008f), true);
+            Camera camera = CreateCamera(new Vector3(level.spawnPosition.x, level.spawnPosition.y, -10f), 7.3f,
+                level.cameraBackground, true);
             CameraFollow2D follow = camera.GetComponent<CameraFollow2D>();
             follow.target = player.transform;
+            follow.bounds = new Rect(0f, 0f, MapWidth, MapHeight);
             CameraShake2D shake = camera.GetComponent<CameraShake2D>();
             health.cameraShake = shake;
             follow.shake = shake;
@@ -131,6 +100,7 @@ namespace DeadSignal.EditorTools
             BuildGameplayHUD(hud);
             hud.player = controller;
             hud.playerHealth = health;
+            hud.signalTag = level.hudTag;
             interactor.hud = hud;
 
             GameObject objectiveObject = new GameObject("Objectives");
@@ -140,40 +110,40 @@ namespace DeadSignal.EditorTools
 
             GameObject keycard = (GameObject)PrefabUtility.InstantiatePrefab(_keycardPrefab);
             keycard.name = "Keycard";
-            keycard.transform.position = new Vector3(KeycardPosition.x, KeycardPosition.y, 0f);
+            keycard.transform.position = new Vector3(level.keycardPosition.x, level.keycardPosition.y, 0f);
             KeycardPickup keycardPickup = keycard.GetComponent<KeycardPickup>();
             keycardPickup.objectives = objectives;
             keycardPickup.audioManager = audio;
 
             GameObject relayObject = (GameObject)PrefabUtility.InstantiatePrefab(_relayPrefab);
             relayObject.name = "RelayTerminal";
-            relayObject.transform.position = new Vector3(RelayPosition.x, RelayPosition.y, 0f);
+            relayObject.transform.position = new Vector3(level.relayPosition.x, level.relayPosition.y, 0f);
             RelayTerminal relay = relayObject.GetComponent<RelayTerminal>();
             relay.objectives = objectives;
             relay.audioManager = audio;
 
-            ExtractionZone extraction = BuildExtractionGate(levelRoot.transform, objectives, audio);
+            ExtractionZone extraction = BuildExtractionGate(levelRoot.transform, objectives, audio, level.gatePosition);
 
             objectives.keycard = keycardPickup;
             objectives.relay = relay;
             objectives.extractionZone = extraction;
 
             List<ZombieBrain> zombies = new List<ZombieBrain>();
-            for (int i = 0; i < ZombieSpawns.Length; i++)
+            for (int i = 0; i < level.zombieSpawns.Length; i++)
             {
-                Vector2 position = ZombieSpawns[i];
+                Vector2 position = level.zombieSpawns[i];
                 GameObject zombie = (GameObject)PrefabUtility.InstantiatePrefab(_zombiePrefab);
-                zombie.name = "Zombie_" + ZombieIds[i];
+                zombie.name = "Zombie_Z-" + (i + 1).ToString("00");
                 zombie.transform.position = new Vector3(position.x, position.y, 0f);
 
                 ZombieBrain brain = zombie.GetComponent<ZombieBrain>();
-                brain.zombieId = ZombieIds[i];
+                brain.zombieId = "Z-" + (i + 1).ToString("00");
                 brain.pathfinder = pathfinder;
                 brain.player = controller;
                 brain.playerHealth = health;
                 brain.audioManager = audio;
                 brain.homePosition = position;
-                brain.hearingRadius = ZombieHearing[i];
+                brain.hearingRadius = level.zombieHearing[i];
                 brain.wanderRadius = 4.5f + (i % 3);
                 if (brain.perception != null)
                 {
@@ -191,22 +161,16 @@ namespace DeadSignal.EditorTools
             gameManager.hud = hud;
             gameManager.audioManager = audio;
             gameManager.cameraShake = shake;
+            gameManager.gameplayScene = level.sceneName;
+            gameManager.introMessage = level.introBanner;
 
             hud.objectives = objectives;
             hud.gameManager = gameManager;
 
-            CreateZone(levelRoot.transform, "ZoneYardEntry", new Vector2(4.5f, 12.6f), new Vector2(5.5f, 3.4f),
-                "ABANDONED STREET", "Keep moving. Stay quiet.", hud);
-            CreateZone(levelRoot.transform, "ZoneSecurity", new Vector2(6.5f, 25.0f), new Vector2(5.4f, 2.6f),
-                "SECURITY OFFICE", "Keycard logged. The relay needs it.", hud);
-            CreateZone(levelRoot.transform, "ZoneNorthRoad", new Vector2(21.0f, 25.0f), new Vector2(8.5f, 3f),
-                "NORTH SERVICE ROAD", "The control room is to the east.", hud);
-            CreateZone(levelRoot.transform, "ZoneControl", new Vector2(34.5f, 25.0f), new Vector2(5.4f, 2.6f),
-                "CONTROL ROOM", "Bring the uplink back online.", hud);
-            CreateZone(levelRoot.transform, "ZoneExtractionHall", new Vector2(35.5f, 12.0f), new Vector2(5.5f, 3f),
-                "EXTRACTION HALL", "Gate 07. No signal, no way out.", hud);
-            CreateZone(levelRoot.transform, "ZoneBunker", new Vector2(21.5f, 16.4f), new Vector2(5.2f, 2.4f),
-                "STORAGE BLOCK", "A shortcut through the dark.", hud);
+            foreach (ZoneDef zone in level.zones)
+            {
+                CreateZone(levelRoot.transform, zone.name, zone.center, zone.size, zone.title, zone.subtitle, hud);
+            }
 
             GameObject debugObject = new GameObject("AIDebug");
             AIDebugController debug = debugObject.AddComponent<AIDebugController>();
@@ -216,18 +180,21 @@ namespace DeadSignal.EditorTools
 
             Physics2D.SyncTransforms();
             pathfinder.BuildGrid();
-            _navValidationPassed = ValidateNavMap(rows);
+            if (!ValidateNavMap(rows, level))
+            {
+                _navValidationPassed = false;
+            }
 
             EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene, SceneGameplay);
-            Debug.Log("[GameBuilder] Built QuarantineLevel.unity");
+            EditorSceneManager.SaveScene(scene, ScenePathFor(level));
+            Debug.Log("[GameBuilder] Built " + level.sceneName + ".unity (" + level.title + ")");
         }
 
-        private static ExtractionZone BuildExtractionGate(Transform parent, ObjectiveManager objectives, AudioManager audio)
+        private static ExtractionZone BuildExtractionGate(Transform parent, ObjectiveManager objectives, AudioManager audio, Vector2 gatePosition)
         {
             GameObject root = CreateChild("ExtractionGate", parent);
             root.layer = LayerWall;
-            root.transform.position = new Vector3(GatePosition.x, GatePosition.y, 0f);
+            root.transform.position = new Vector3(gatePosition.x, gatePosition.y, 0f);
 
             BoxCollider2D barrier = root.AddComponent<BoxCollider2D>();
             barrier.size = new Vector2(0.55f, 2f);
@@ -282,28 +249,29 @@ namespace DeadSignal.EditorTools
             return panel.transform;
         }
 
-        private static void BuildFloor(Transform parent)
+        private static void BuildFloor(Transform parent, FloorRegion[] regions)
         {
             GameObject floorRoot = new GameObject("Floor");
             floorRoot.transform.SetParent(parent, false);
 
-            CreateFloorRect(floorRoot.transform, "GroundBase", 0, 0, MapWidth, MapHeight, _tileStreet,
-                new Color(0.44f, 0.48f, 0.45f), -20);
+            foreach (FloorRegion region in regions)
+            {
+                CreateFloorRect(floorRoot.transform, region.name, region.x, region.y, region.width, region.height,
+                    FloorSprite(region.tile), region.tint, region.order);
+            }
+        }
 
-            CreateFloorRect(floorRoot.transform, "MaintenanceFloor", 1, 1, 13, 9, _tileMaintenance,
-                new Color(0.46f, 0.54f, 0.44f), -18);
-            CreateFloorRect(floorRoot.transform, "SecurityFloor", 1, 24, 13, 9, _tileSecurity,
-                new Color(0.62f, 0.68f, 0.7f), -17);
-            CreateFloorRect(floorRoot.transform, "ControlFloor", 29, 24, 14, 9, _tileControl,
-                new Color(0.42f, 0.54f, 0.62f), -17);
-            CreateFloorRect(floorRoot.transform, "ExtractionFloor", 30, 1, 13, 9, _tileExtraction,
-                new Color(0.64f, 0.68f, 0.68f), -17);
-            CreateFloorRect(floorRoot.transform, "BunkerFloor", 18, 16, 8, 3, _tileCorridor,
-                new Color(0.36f, 0.42f, 0.36f), -17);
-            CreateFloorRect(floorRoot.transform, "NorthPlazaFloor", 15, 24, 13, 9, _tileCorridor,
-                new Color(0.4f, 0.46f, 0.42f), -18);
-            CreateFloorRect(floorRoot.transform, "YardStain", 18, 9, 9, 4, _tileMaintenance,
-                new Color(0.3f, 0.34f, 0.3f), -19);
+        private static Sprite FloorSprite(FloorTile tile)
+        {
+            switch (tile)
+            {
+                case FloorTile.Maintenance: return _tileMaintenance;
+                case FloorTile.Corridor: return _tileCorridor;
+                case FloorTile.Control: return _tileControl;
+                case FloorTile.Extraction: return _tileExtraction;
+                case FloorTile.Security: return _tileSecurity;
+                default: return _tileStreet;
+            }
         }
 
         private static void CreateFloorRect(Transform parent, string name, int x, int y, int width, int height,
@@ -315,7 +283,7 @@ namespace DeadSignal.EditorTools
             renderer.size = new Vector2(width, height);
         }
 
-        private static void BuildWalls(Transform parent, char[,] map)
+        private static void BuildWalls(Transform parent, string[] rows)
         {
             GameObject walls = new GameObject("Walls");
             walls.transform.SetParent(parent, false);
@@ -325,14 +293,14 @@ namespace DeadSignal.EditorTools
                 int x = 0;
                 while (x < MapWidth)
                 {
-                    if (map[x, y] != '#')
+                    if (rows[y][x] != '#')
                     {
                         x++;
                         continue;
                     }
 
                     int start = x;
-                    while (x < MapWidth && map[x, y] == '#')
+                    while (x < MapWidth && rows[y][x] == '#')
                     {
                         x++;
                     }
@@ -357,14 +325,14 @@ namespace DeadSignal.EditorTools
             }
         }
 
-        private static GameObject BuildProps(Transform parent)
+        private static GameObject BuildProps(Transform parent, LevelDefinition level)
         {
             GameObject props = new GameObject("Props");
             props.transform.SetParent(parent, false);
 
-            for (int i = 0; i < CrateCells.Length; i++)
+            for (int i = 0; i < level.crateCells.Length; i++)
             {
-                Vector2Int cell = CrateCells[i];
+                Vector2Int cell = level.crateCells[i];
                 Sprite sprite = i % 2 == 0 ? _tileCrate : _tileCrate2;
                 SpriteRenderer crate = CreateSprite("Crate_" + i, props.transform, sprite, new Color(0.82f, 0.78f, 0.7f),
                     "Props", 5, new Vector3(cell.x + 0.5f, cell.y + 0.5f, 0f), new Vector3(0.94f, 0.94f, 1f));
@@ -373,44 +341,38 @@ namespace DeadSignal.EditorTools
                 collider.size = new Vector2(0.9f, 0.9f);
             }
 
-            AddProp(props.transform, "PalletA", _tilePallet, new Vector3(12.4f, 7.2f, 0f), 1.05f, 4);
-            AddProp(props.transform, "PalletB", _tilePallet, new Vector3(31.6f, 29.6f, 0f), 1.1f, 4);
-            AddProp(props.transform, "PalletC", _tilePallet, new Vector3(21.5f, 12.6f, 0f), 1f, 4);
+            foreach (PropDef prop in level.props)
+            {
+                AddDecorProp(props.transform, prop);
+            }
 
-            AddProp(props.transform, "PapersA", _tilePapers, new Vector3(5.8f, 3.1f, 0f), 0.78f, 3);
-            AddProp(props.transform, "PapersB", _tilePapers, new Vector3(9.4f, 5.6f, 0f), 0.7f, 3);
-            AddProp(props.transform, "PapersC", _tilePapers, new Vector3(33.2f, 8.4f, 0f), 0.8f, 3);
-            AddProp(props.transform, "PapersD", _tilePapers, new Vector3(5.0f, 26.2f, 0f), 0.7f, 3);
-            AddProp(props.transform, "PapersE", _tilePapers, new Vector3(38.2f, 17.0f, 0f), 0.75f, 3);
-
-            AddProp(props.transform, "DebrisA", _tileDebris1, new Vector3(14.6f, 12.8f, 0f), 0.9f, 3);
-            AddProp(props.transform, "DebrisB", _tileDebris2, new Vector3(26.2f, 18.4f, 0f), 0.9f, 3);
-            AddProp(props.transform, "DebrisC", _tileDebris3, new Vector3(31.5f, 14.5f, 0f), 0.9f, 3);
-            AddProp(props.transform, "DebrisD", _tileDebris1, new Vector3(7.8f, 21.2f, 0f), 0.8f, 3);
-            AddProp(props.transform, "DebrisE", _tileDebris2, new Vector3(23.4f, 26.1f, 0f), 0.85f, 3);
-            AddProp(props.transform, "DebrisF", _tileDebris3, new Vector3(19.2f, 4.8f, 0f), 0.8f, 3);
-
-            AddProp(props.transform, "MossA", _tileBush, new Vector3(2.2f, 2.2f, 0f), 1.2f, 2, new Color(0.24f, 0.4f, 0.24f, 0.55f));
-            AddProp(props.transform, "MossB", _tileBush2, new Vector3(12.8f, 8.9f, 0f), 1.05f, 2, new Color(0.34f, 0.3f, 0.14f, 0.5f));
-            AddProp(props.transform, "MossC", _tileBush, new Vector3(31.0f, 26.8f, 0f), 1.15f, 2, new Color(0.24f, 0.4f, 0.24f, 0.5f));
-
-            AddConsole(props.transform, "SecurityConsole", new Vector3(3.0f, 30.4f, 0f));
-            AddConsole(props.transform, "ControlConsoleA", new Vector3(40.2f, 30.2f, 0f));
-            AddConsole(props.transform, "ControlConsoleB", new Vector3(40.2f, 26.6f, 0f));
-            AddConsole(props.transform, "ExtractionConsole", new Vector3(40.6f, 7.6f, 0f));
-
-            CreateSprite("YardStripeA", props.transform, _uiFlat, new Color(0.92f, 0.6f, 0.12f, 0.35f), "Props", 2,
-                new Vector3(22f, 13.5f, 0f), new Vector3(7f, 0.08f, 1f));
-            CreateSprite("YardStripeB", props.transform, _uiFlat, new Color(0.06f, 0.06f, 0.05f, 0.4f), "Props", 2,
-                new Vector3(22f, 13.35f, 0f), new Vector3(7f, 0.08f, 1f));
+            for (int i = 0; i < level.consoles.Length; i++)
+            {
+                AddConsole(props.transform, "Console_" + i, new Vector3(level.consoles[i].x, level.consoles[i].y, 0f));
+            }
 
             return props;
         }
 
-        private static void AddProp(Transform parent, string name, Sprite sprite, Vector3 position, float scale, int order,
-            Color? tint = null)
+        private static void AddDecorProp(Transform parent, PropDef prop)
         {
-            CreateSprite(name, parent, sprite, tint ?? Color.white, "Props", order, position, new Vector3(scale, scale, 1f));
+            CreateSprite(prop.name, parent, DecorSpriteFor(prop.sprite), prop.tint, "Props", prop.order,
+                new Vector3(prop.position.x, prop.position.y, 0f), new Vector3(prop.scale.x, prop.scale.y, 1f));
+        }
+
+        private static Sprite DecorSpriteFor(DecorSprite sprite)
+        {
+            switch (sprite)
+            {
+                case DecorSprite.Pallet: return _tilePallet;
+                case DecorSprite.Papers: return _tilePapers;
+                case DecorSprite.Debris1: return _tileDebris1;
+                case DecorSprite.Debris2: return _tileDebris2;
+                case DecorSprite.Debris3: return _tileDebris3;
+                case DecorSprite.Bush: return _tileBush;
+                case DecorSprite.Bush2: return _tileBush2;
+                default: return _uiFlat;
+            }
         }
 
         private static void AddConsole(Transform parent, string name, Vector3 position)
@@ -426,41 +388,30 @@ namespace DeadSignal.EditorTools
                 new Vector3(0f, -0.12f, 0f), new Vector3(0.62f, 0.18f, 1f));
         }
 
-        private static void BuildRoomLabels(Transform parent)
+        private static void BuildRoomLabels(Transform parent, LabelDef[] labels)
         {
-            GameObject labels = new GameObject("Signage");
-            labels.transform.SetParent(parent, false);
+            GameObject labelsRoot = new GameObject("Signage");
+            labelsRoot.transform.SetParent(parent, false);
 
-            CreateWorldLabel("SignMaintenance", labels.transform, "MAINTENANCE ENTRANCE", new Vector3(7.2f, 9.0f, 0f),
-                0.055f, new Color(0.66f, 0.78f, 0.62f, 0.8f));
-            CreateWorldLabel("SignSecurity", labels.transform, "SECURITY OFFICE", new Vector3(8.6f, 31.4f, 0f),
-                0.062f, new Color(0.5f, 0.95f, 0.95f, 0.9f));
-            CreateWorldLabel("SignControl", labels.transform, "CONTROL ROOM", new Vector3(33.8f, 31.4f, 0f),
-                0.062f, new Color(0.5f, 0.95f, 0.95f, 0.9f));
-            CreateWorldLabel("SignExtraction", labels.transform, "EXTRACTION HALL 07", new Vector3(33.0f, 9.0f, 0f),
-                0.058f, new Color(0.6f, 0.95f, 0.7f, 0.9f));
-            CreateWorldLabel("SignYard", labels.transform, "SERVICE YARD", new Vector3(21.0f, 20.9f, 0f),
-                0.075f, new Color(0.58f, 0.62f, 0.54f, 0.55f));
-            CreateWorldLabel("SignNorth", labels.transform, "NORTH SERVICE ROAD", new Vector3(21.0f, 32.0f, 0f),
-                0.05f, new Color(0.62f, 0.66f, 0.56f, 0.55f));
+            foreach (LabelDef label in labels)
+            {
+                CreateWorldLabel(label.text, labelsRoot.transform, label.text,
+                    new Vector3(label.position.x, label.position.y, 0f), label.size, label.color);
+            }
         }
 
-        private static void BuildLighting(Transform parent)
+        private static void BuildLighting(Transform parent, Color globalLight, float globalIntensity, LightDef[] lights)
         {
-            CreateGlobalLight(new Color(0.37f, 0.47f, 0.52f), 0.58f);
+            CreateGlobalLight(globalLight, globalIntensity);
 
-            GameObject lights = new GameObject("Lights");
-            lights.transform.SetParent(parent, false);
+            GameObject lightsRoot = new GameObject("Lights");
+            lightsRoot.transform.SetParent(parent, false);
 
-            AddRoomLight(lights.transform, "MaintenanceLight", new Vector3(4.2f, 7.4f, 0f), new Color(1f, 0.8f, 0.52f), 1.15f, 6.5f, true);
-            AddRoomLight(lights.transform, "SecurityLight", new Vector3(6.5f, 27.8f, 0f), new Color(0.5f, 0.95f, 1f), 1.35f, 7.2f, false);
-            AddRoomLight(lights.transform, "ControlLight", new Vector3(36.0f, 28.4f, 0f), new Color(0.45f, 0.95f, 1f), 1.5f, 7.4f, false);
-            AddRoomLight(lights.transform, "GateLight", new Vector3(37.5f, 5.0f, 0f), new Color(0.55f, 1f, 0.62f), 1.6f, 6.2f, false);
-            AddRoomLight(lights.transform, "YardLight", new Vector3(21.0f, 12.5f, 0f), new Color(1f, 0.74f, 0.44f), 1.0f, 10f, true);
-            AddRoomLight(lights.transform, "NorthLight", new Vector3(21.0f, 27.5f, 0f), new Color(1f, 0.45f, 0.3f), 1.1f, 7.5f, true);
-            AddRoomLight(lights.transform, "WestLight", new Vector3(7.0f, 17.0f, 0f), new Color(0.85f, 0.9f, 0.7f), 0.85f, 7f, true);
-            AddRoomLight(lights.transform, "EastLight", new Vector3(36.0f, 17.0f, 0f), new Color(0.85f, 0.9f, 0.7f), 0.85f, 7f, true);
-            AddRoomLight(lights.transform, "BunkerLight", new Vector3(21.5f, 17.2f, 0f), new Color(1f, 0.5f, 0.32f), 1.0f, 4.8f, true);
+            foreach (LightDef light in lights)
+            {
+                AddRoomLight(lightsRoot.transform, light.name, new Vector3(light.position.x, light.position.y, 0f),
+                    light.color, light.intensity, light.radius, light.flicker);
+            }
         }
 
         private static void AddRoomLight(Transform parent, string name, Vector3 position, Color color, float intensity,
@@ -488,139 +439,79 @@ namespace DeadSignal.EditorTools
             _zoneTriggers.Add(zone);
         }
 
-        private static char[,] BuildLevelMap()
+        private static bool ValidateNavMap(string[] rows, LevelDefinition level)
         {
-            char[,] map = new char[MapWidth, MapHeight];
-            for (int x = 0; x < MapWidth; x++)
-            {
-                for (int y = 0; y < MapHeight; y++)
-                {
-                    map[x, y] = '.';
-                }
-            }
-
-            for (int x = 0; x < MapWidth; x++)
-            {
-                map[x, 0] = '#';
-                map[x, MapHeight - 1] = '#';
-            }
-
-            for (int y = 0; y < MapHeight; y++)
-            {
-                map[0, y] = '#';
-                map[MapWidth - 1, y] = '#';
-            }
-
-            // South-west maintenance entrance.
-            WallH(map, 10, 1, 14, 4, 5);
-            WallV(map, 14, 1, 9);
-
-            // North-west security office.
-            WallH(map, 23, 1, 14, 6, 7);
-            WallV(map, 14, 24, 32);
-
-            // North-east control room.
-            WallH(map, 23, 29, 42, 34, 35);
-            WallV(map, 28, 24, 32);
-
-            // South-east extraction hall and gate chamber.
-            WallH(map, 10, 29, 42, 35, 36);
-            WallV(map, 29, 1, 9);
-            WallV(map, 37, 1, 9, 4, 5);
-
-            // Central storage bunker with north/south doorways.
-            WallV(map, 17, 15, 19);
-            WallV(map, 26, 15, 19);
-            WallH(map, 19, 17, 26, 21, 22);
-            WallH(map, 15, 17, 26, 21, 22);
-
-            return map;
-        }
-
-        private static void WallH(char[,] map, int y, int x0, int x1, int gapStart, int gapEnd)
-        {
-            for (int x = x0; x <= x1; x++)
-            {
-                if (x >= gapStart && x <= gapEnd)
-                {
-                    continue;
-                }
-                map[x, y] = '#';
-            }
-        }
-
-        private static void WallV(char[,] map, int x, int y0, int y1, int gapStart = -1, int gapEnd = -1)
-        {
-            for (int y = y0; y <= y1; y++)
-            {
-                if (gapStart >= 0 && y >= gapStart && y <= gapEnd)
-                {
-                    continue;
-                }
-                map[x, y] = '#';
-            }
-        }
-
-        private static string[] RowsFromMap(char[,] map)
-        {
-            string[] rows = new string[MapHeight];
-            for (int y = 0; y < MapHeight; y++)
-            {
-                char[] line = new char[MapWidth];
-                for (int x = 0; x < MapWidth; x++)
-                {
-                    line[x] = map[x, y];
-                }
-                rows[y] = new string(line);
-            }
-            return rows;
-        }
-
-        private static bool ValidateNavMap(string[] rows)
-        {
-            Vector2Int start = CellOf(SpawnPosition);
-            Vector2Int key = CellOf(KeycardPosition);
-            Vector2Int relay = CellOf(RelayPosition);
-            Vector2Int gate = CellOf(GateApproach);
-
             bool ok = true;
-            ok &= ValidateTarget(rows, start, key, "security keycard", KeycardPosition);
-            ok &= ValidateTarget(rows, start, relay, "evacuation relay", RelayPosition);
-            ok &= ValidateTarget(rows, start, gate, "extraction gate", GateApproach);
 
-            for (int i = 0; i < ZombieSpawns.Length; i++)
+            if (rows == null || rows.Length != MapHeight)
             {
-                Vector2Int cell = CellOf(ZombieSpawns[i]);
+                Debug.LogError($"[GameBuilder] {level.sceneName}: map must have {MapHeight} rows.");
+                return false;
+            }
+
+            for (int y = 0; y < rows.Length; y++)
+            {
+                if (rows[y] == null || rows[y].Length != MapWidth)
+                {
+                    Debug.LogError($"[GameBuilder] {level.sceneName}: map row {y} must have {MapWidth} columns.");
+                    return false;
+                }
+            }
+
+            Vector2Int start = CellOf(level.spawnPosition);
+            if (!IsFloor(rows, start.x, start.y))
+            {
+                Debug.LogError($"[GameBuilder] {level.sceneName}: player spawn at {level.spawnPosition} is inside a wall.");
+                ok = false;
+            }
+
+            Vector2Int key = CellOf(level.keycardPosition);
+            Vector2Int relay = CellOf(level.relayPosition);
+            Vector2Int gate = CellOf(level.gateApproach);
+
+            ok &= ValidateTarget(rows, start, key, "security keycard", level.keycardPosition, level.sceneName);
+            ok &= ValidateTarget(rows, start, relay, "evacuation relay", level.relayPosition, level.sceneName);
+            ok &= ValidateTarget(rows, start, gate, "extraction gate", level.gateApproach, level.sceneName);
+
+            if (level.zombieHearing == null || level.zombieHearing.Length != level.zombieSpawns.Length)
+            {
+                Debug.LogError($"[GameBuilder] {level.sceneName}: zombie hearing array must match zombie spawn count.");
+                ok = false;
+            }
+
+            for (int i = 0; i < level.zombieSpawns.Length; i++)
+            {
+                Vector2Int cell = CellOf(level.zombieSpawns[i]);
                 if (!IsFloor(rows, cell.x, cell.y))
                 {
-                    Debug.LogError($"[GameBuilder] Zombie spawn {ZombieIds[i]} at {ZombieSpawns[i]} is inside a wall.");
+                    Debug.LogError($"[GameBuilder] {level.sceneName}: zombie spawn Z-{(i + 1):00} at {level.zombieSpawns[i]} is inside a wall.");
                     ok = false;
                 }
             }
 
             if (!ok)
             {
-                Debug.LogError("[GameBuilder] Level navigation validation FAILED.");
+                Debug.LogError($"[GameBuilder] {level.sceneName}: level navigation validation FAILED.");
             }
 
             return ok;
         }
 
-        private static bool ValidateTarget(string[] rows, Vector2Int start, Vector2Int target, string label, Vector2 world)
+        private static bool ValidateTarget(string[] rows, Vector2Int start, Vector2Int target, string label, Vector2 world, string sceneName)
         {
             if (!IsFloor(rows, target.x, target.y))
             {
-                Debug.LogError($"[GameBuilder] Target '{label}' at {world} is inside a wall.");
+                Debug.LogError($"[GameBuilder] {sceneName}: Target '{label}' at {world} is inside a wall.");
                 return false;
             }
 
             if (!IsReachable(rows, start, target))
             {
-                Debug.LogError($"[GameBuilder] Target '{label}' at {world} is not reachable from the spawn.");
+                Debug.LogError($"[GameBuilder] {sceneName}: Target '{label}' at {world} is not reachable from the spawn.");
                 return false;
             }
 
-            Debug.Log($"[GameBuilder] Nav OK: spawn -> {label} ({target.x},{target.y}).");
+            Debug.Log($"[GameBuilder] Nav OK: {sceneName} spawn -> {label} ({target.x},{target.y}).");
             return true;
         }
 
@@ -673,11 +564,15 @@ namespace DeadSignal.EditorTools
 
         private static void ConfigureBuildSettings()
         {
-            EditorBuildSettings.scenes = new[]
+            var scenes = new List<EditorBuildSettingsScene> { new EditorBuildSettingsScene(SceneMenu, true) };
+            foreach (string path in BuildScenePaths())
             {
-                new EditorBuildSettingsScene(SceneMenu, true),
-                new EditorBuildSettingsScene(SceneGameplay, true)
-            };
+                if (path != SceneMenu)
+                {
+                    scenes.Add(new EditorBuildSettingsScene(path, true));
+                }
+            }
+            EditorBuildSettings.scenes = scenes.ToArray();
 
             PlayerSettings.companyName = "ETs Intelligent Game";
             PlayerSettings.productName = "Dead Signal: Quarantine Run";
@@ -709,7 +604,7 @@ namespace DeadSignal.EditorTools
             }
 
             AssetDatabase.SaveAssets();
-            Debug.Log("[GameBuilder] Build settings configured (MainMenu -> QuarantineLevel).");
+            Debug.Log($"[GameBuilder] Build settings configured (MainMenu + {LevelCatalog.Count} gameplay scenes).");
         }
 
         private static bool ValidateLevelConnectivity()
@@ -731,7 +626,7 @@ namespace DeadSignal.EditorTools
 
             BuildPlayerOptions options = new BuildPlayerOptions
             {
-                scenes = new[] { SceneMenu, SceneGameplay },
+                scenes = BuildScenePaths(),
                 locationPathName = output,
                 target = BuildTarget.StandaloneWindows64,
                 options = BuildOptions.None

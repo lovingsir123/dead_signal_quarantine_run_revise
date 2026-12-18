@@ -12,6 +12,7 @@ namespace DeadSignal
         public GameObject howToPanel;
         public GameObject settingsPanel;
         public GameObject creditsPanel;
+        public GameObject levelSelectPanel;
 
         [Header("Settings")]
         public Slider masterSlider;
@@ -72,16 +73,26 @@ namespace DeadSignal
 
         public void OnStartRun()
         {
+            StartLevel(gameplayScene);
+        }
+
+        public void StartLevel(string sceneName)
+        {
             if (_loading)
             {
                 return;
             }
 
+            if (string.IsNullOrEmpty(sceneName))
+            {
+                return;
+            }
+
             _loading = true;
-            StartCoroutine(StartRunRoutine());
+            StartCoroutine(StartRunRoutine(sceneName));
         }
 
-        private IEnumerator StartRunRoutine()
+        private IEnumerator StartRunRoutine(string sceneName)
         {
             if (fadeOverlay != null)
             {
@@ -96,7 +107,7 @@ namespace DeadSignal
             }
 
             Time.timeScale = 1f;
-            SceneManager.LoadScene(gameplayScene);
+            SceneManager.LoadScene(sceneName);
         }
 
         public void OpenHowTo()
@@ -114,11 +125,17 @@ namespace DeadSignal
             OpenPanel(creditsPanel);
         }
 
+        public void OpenLevelSelect()
+        {
+            OpenPanel(levelSelectPanel);
+        }
+
         public void CloseAllPanels()
         {
             if (howToPanel != null) howToPanel.SetActive(false);
             if (settingsPanel != null) settingsPanel.SetActive(false);
             if (creditsPanel != null) creditsPanel.SetActive(false);
+            if (levelSelectPanel != null) levelSelectPanel.SetActive(false);
         }
 
         private void OpenPanel(GameObject panel)

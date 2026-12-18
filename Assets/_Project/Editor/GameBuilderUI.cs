@@ -396,7 +396,7 @@ namespace DeadSignal.EditorTools
             GameObject controllerObject = new GameObject("MenuController");
             MainMenuController controller = controllerObject.AddComponent<MainMenuController>();
             controller.audioManager = audio;
-            controller.gameplayScene = "QuarantineLevel";
+            controller.gameplayScene = LevelCatalog.All[0].sceneName;
 
             Canvas canvas = CreateCanvas("MenuCanvas");
             BuildMenuUI(canvas, controller);
@@ -492,23 +492,26 @@ namespace DeadSignal.EditorTools
             Color normalButton = new Color(0.055f, 0.084f, 0.066f, 0.96f);
             Color accent = new Color(0.82f, 0.42f, 0.17f, 1f);
             Color mutedAccent = new Color(0.58f, 0.64f, 0.46f, 0.85f);
+            Color levelAccent = new Color(0.28f, 0.82f, 0.68f, 1f);
 
-            CreateMenuButton(panel.transform, "StartButton", "START RUN", new Vector2(63f, -354f), new Vector2(466f, 64f),
+            CreateMenuButton(panel.transform, "StartButton", "START RUN", new Vector2(63f, -346f), new Vector2(466f, 64f),
                 new Color(0.19f, 0.09f, 0.045f, 0.98f), accent, controller.OnStartRun, 1, true);
-            CreateMenuButton(panel.transform, "HowToButton", "HOW TO PLAY", new Vector2(63f, -434f), new Vector2(466f, 64f),
-                normalButton, mutedAccent, controller.OpenHowTo, 2, false);
-            CreateMenuButton(panel.transform, "SettingsButton", "SETTINGS", new Vector2(63f, -510f), new Vector2(466f, 64f),
-                normalButton, mutedAccent, controller.OpenSettings, 3, false);
-            CreateMenuButton(panel.transform, "CreditsButton", "CREDITS", new Vector2(63f, -586f), new Vector2(466f, 64f),
-                normalButton, mutedAccent, controller.OpenCredits, 4, false);
-            CreateMenuButton(panel.transform, "QuitButton", "QUIT", new Vector2(63f, -662f), new Vector2(466f, 64f),
-                normalButton, mutedAccent, controller.OnQuit, 5, false);
+            CreateMenuButton(panel.transform, "LevelSelectButton", "LEVEL SELECT", new Vector2(63f, -418f), new Vector2(466f, 64f),
+                normalButton, levelAccent, controller.OpenLevelSelect, 2, false);
+            CreateMenuButton(panel.transform, "HowToButton", "HOW TO PLAY", new Vector2(63f, -490f), new Vector2(466f, 64f),
+                normalButton, mutedAccent, controller.OpenHowTo, 3, false);
+            CreateMenuButton(panel.transform, "SettingsButton", "SETTINGS", new Vector2(63f, -562f), new Vector2(466f, 64f),
+                normalButton, mutedAccent, controller.OpenSettings, 4, false);
+            CreateMenuButton(panel.transform, "CreditsButton", "CREDITS", new Vector2(63f, -634f), new Vector2(466f, 64f),
+                normalButton, mutedAccent, controller.OpenCredits, 5, false);
+            CreateMenuButton(panel.transform, "QuitButton", "QUIT", new Vector2(63f, -706f), new Vector2(466f, 64f),
+                normalButton, mutedAccent, controller.OnQuit, 6, false);
 
             Text status = CreateText(panel.transform, "StatusText", string.Empty, 13, new Color(1f, 0.55f, 0.3f), TextAnchor.UpperLeft,
-                TopLeft, TopLeft, TopLeft, new Vector2(63f, -744f), new Vector2(560f, 52f), _narrowFont);
+                TopLeft, TopLeft, TopLeft, new Vector2(63f, -780f), new Vector2(560f, 44f), _narrowFont);
             controller.statusText = status;
 
-            CreateText(panel.transform, "Footer", "UNITY 6.6  //  ETS INTELLIGENT GAME  //  v1.0", 12, new Color(0.5f, 0.56f, 0.48f), TextAnchor.MiddleLeft,
+            CreateText(panel.transform, "Footer", "UNITY 6.7  //  ETS INTELLIGENT GAME  //  v1.1", 12, new Color(0.5f, 0.56f, 0.48f), TextAnchor.MiddleLeft,
                 BottomLeft, BottomLeft, BottomLeft, new Vector2(63f, 34f), new Vector2(560f, 22f), _narrowFont);
 
             CreateText(panel.transform, "ControlsFooter", "WASD MOVE   SHIFT RUN   E INTERACT   ESC PAUSE   F3 AI DEBUG", 11, new Color(0.44f, 0.5f, 0.42f), TextAnchor.MiddleLeft,
@@ -611,10 +614,104 @@ namespace DeadSignal.EditorTools
                 "All third-party assets are CC0. See ASSET_CREDITS.md in the project root\n" +
                 "for the full license table and usage map.\n\n" +
                 "<b>BUILT WITH</b>\n" +
-                "Unity 6.6 (6000.6.6f1) — C# — Universal Render Pipeline 2D",
+                "Unity 6.7 (6000.7.1f1) — C# — Universal Render Pipeline 2D",
                 16, new Color(0.82f, 0.86f, 0.78f), TextAnchor.UpperLeft,
                 TopLeft, TopLeft, TopLeft, Vector2.zero, new Vector2(920f, 580f), _narrowFont);
             controller.creditsPanel = credits;
+
+            BuildLevelSelectModal(canvas, controller);
+        }
+
+        private static void BuildLevelSelectModal(Canvas canvas, MainMenuController controller)
+        {
+            GameObject levelSelect = CreateModal(canvas, "LevelSelectPanel", "LEVEL SELECT",
+                new Vector2(1180f, 790f), controller.CloseAllPanels, out Transform content);
+            controller.levelSelectPanel = levelSelect;
+
+            Color[] accents =
+            {
+                new Color(0.92f, 0.56f, 0.22f, 1f),
+                new Color(0.28f, 0.82f, 0.68f, 1f),
+                new Color(0.94f, 0.68f, 0.26f, 1f),
+                new Color(0.36f, 0.68f, 0.96f, 1f),
+                new Color(0.95f, 0.38f, 0.26f, 1f)
+            };
+
+            for (int i = 0; i < LevelCatalog.Count; i++)
+            {
+                CreateLevelRow(content, controller, LevelCatalog.All[i], i, accents[i % accents.Length], -i * 112f);
+            }
+
+            CreateText(content, "LevelSelectHint", "ALL SECTORS OPEN  //  CHOOSE WHERE TO DEPLOY", 12,
+                new Color(0.58f, 0.66f, 0.56f), TextAnchor.MiddleLeft,
+                TopLeft, TopLeft, TopLeft, new Vector2(2f, -582f), new Vector2(760f, 24f), _narrowFont);
+            CreateText(content, "LevelSelectEsc", "ESC TO CLOSE", 12,
+                new Color(0.52f, 0.58f, 0.5f), TextAnchor.MiddleRight,
+                TopRight, TopRight, TopRight, new Vector2(0f, -582f), new Vector2(300f, 24f), _narrowFont);
+        }
+
+        private static void CreateLevelRow(Transform parent, MainMenuController controller, LevelDefinition level,
+            int index, Color accent, float y)
+        {
+            GameObject row = new GameObject("LevelRow_" + level.sceneName, typeof(RectTransform));
+            row.transform.SetParent(parent, false);
+            Place(row, TopLeft, TopLeft, TopLeft, new Vector2(0f, y), new Vector2(1108f, 102f));
+
+            Image background = row.AddComponent<Image>();
+            background.sprite = _uiButton;
+            background.type = Image.Type.Sliced;
+            background.color = new Color(0.042f, 0.068f, 0.054f, 0.97f);
+
+            Button button = row.AddComponent<Button>();
+            button.targetGraphic = background;
+            button.transition = Selectable.Transition.ColorTint;
+            ColorBlock colors = button.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1.22f, 1.22f, 1.22f, 1f);
+            colors.pressedColor = new Color(0.78f, 0.78f, 0.78f, 1f);
+            colors.selectedColor = new Color(1.1f, 1.1f, 1.1f, 1f);
+            colors.disabledColor = new Color(0.35f, 0.35f, 0.35f, 0.6f);
+            colors.fadeDuration = 0.08f;
+            button.colors = colors;
+            row.AddComponent<MenuButtonFeedback>();
+
+            LevelSelectEntry entry = row.AddComponent<LevelSelectEntry>();
+            entry.menu = controller;
+            entry.button = button;
+            entry.sceneName = level.sceneName;
+
+            Image accentBar = CreateImage(row.transform, "Accent", _uiFlat, accent, Image.Type.Simple,
+                new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(6f, 0f), false);
+            accentBar.rectTransform.offsetMin = new Vector2(7f, 12f);
+            accentBar.rectTransform.offsetMax = new Vector2(13f, -12f);
+
+            CreateText(row.transform, "Index", (index + 1).ToString("00"), 32,
+                new Color(accent.r, accent.g, accent.b, 0.9f), TextAnchor.MiddleCenter,
+                TopLeft, TopLeft, TopLeft, new Vector2(22f, -18f), new Vector2(66f, 66f));
+
+            CreateImage(row.transform, "Rule", _uiFlat, new Color(0.42f, 0.5f, 0.4f, 0.25f), Image.Type.Simple,
+                TopLeft, TopLeft, TopLeft, new Vector2(96f, -18f), new Vector2(2f, 66f), false);
+
+            Text title = CreateText(row.transform, "Title", level.title, 26, new Color(0.93f, 0.95f, 0.88f), TextAnchor.MiddleLeft,
+                TopLeft, TopLeft, TopLeft, new Vector2(116f, -10f), new Vector2(410f, 40f));
+            title.horizontalOverflow = HorizontalWrapMode.Overflow;
+
+            CreateText(row.transform, "Sector", level.sector, 12, new Color(accent.r, accent.g, accent.b, 0.82f), TextAnchor.MiddleLeft,
+                TopLeft, TopLeft, TopLeft, new Vector2(117f, -48f), new Vector2(410f, 22f), _narrowFont);
+
+            CreateText(row.transform, "Summary", level.summary, 14, new Color(0.76f, 0.8f, 0.72f, 0.9f), TextAnchor.UpperLeft,
+                TopLeft, TopLeft, TopLeft, new Vector2(540f, -18f), new Vector2(348f, 66f), _narrowFont);
+
+            CreateText(row.transform, "DifficultyLabel", "DIFFICULTY", 9, new Color(0.5f, 0.58f, 0.5f, 0.85f), TextAnchor.MiddleLeft,
+                TopLeft, TopLeft, TopLeft, new Vector2(910f, -14f), new Vector2(118f, 18f), _narrowFont);
+            CreateText(row.transform, "Difficulty", level.difficulty, 14, accent, TextAnchor.MiddleLeft,
+                TopLeft, TopLeft, TopLeft, new Vector2(910f, -33f), new Vector2(118f, 22f), _narrowFont);
+            CreateText(row.transform, "Zombies", level.zombieSpawns.Length.ToString("00") + " ZOMBIES", 12,
+                new Color(0.82f, 0.84f, 0.76f, 0.88f), TextAnchor.MiddleLeft,
+                TopLeft, TopLeft, TopLeft, new Vector2(910f, -62f), new Vector2(118f, 20f), _narrowFont);
+
+            CreateImage(row.transform, "Arrow", _uiArrow, new Color(accent.r, accent.g, accent.b, 0.9f), Image.Type.Simple,
+                TopLeft, TopLeft, TopLeft, new Vector2(1054f, -37f), new Vector2(30f, 28f), false);
         }
     }
 }

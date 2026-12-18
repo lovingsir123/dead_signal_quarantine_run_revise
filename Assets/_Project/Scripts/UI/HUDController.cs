@@ -49,6 +49,7 @@ namespace DeadSignal
 
         [Header("Options")]
         public float messageHold = 3.4f;
+        public string signalTag = "QUARANTINE ZONE 07  //  SIGNAL RELAY";
 
         private Coroutine _messageRoutine;
         private Coroutine _damageRoutine;
@@ -351,7 +352,7 @@ namespace DeadSignal
             messageText.color = color;
             if (messageSubText != null)
             {
-                messageSubText.text = "QUARANTINE ZONE 07  //  SIGNAL RELAY";
+                messageSubText.text = signalTag;
             }
 
             messageGroup.alpha = 1f;
